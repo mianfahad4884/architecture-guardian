@@ -9,6 +9,7 @@ It is not a style linter, a bug finder, or a refactoring bot. It judges architec
 - [Overview](#overview)
 - [What It Checks](#what-it-checks)
 - [How It Works](#how-it-works)
+- [Supported AI Assistants](#supported-ai-assistants)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Operating Modes](#operating-modes)
@@ -62,17 +63,47 @@ The audit runs in 16 phases:
 
 Cycle detection uses Tarjan's SCC algorithm, not ad-hoc search. Component-level edges are lifted from file-level edges with counts as evidence. New cycles are distinguished from pre-existing ones by SCC membership diff.
 
+## Supported AI Assistants
+
+Architecture Guardian works with any AI coding assistant that accepts skill prompts and can run shell tools to inspect files and graphs. It has been validated on:
+
+| Assistant | Notes |
+|---|---|
+| Claude Code | Native skill invocation via `/architecture-guardian` |
+| Cursor | Paste `SKILL.md` into your project skills folder |
+| Windsurf | Load `SKILL.md` as a project skill / memory rule |
+| Zed | Reference `SKILL.md` in your assistant context |
+| VS Code (Copilot/others) | Load `SKILL.md` as a project instruction file |
+| Generic LLM agents | Include `SKILL.md` in the system prompt or skill registry |
+
+The skill itself is a single `SKILL.md` file — no runtime, no binary, no dependency on any specific AI provider. It tells the assistant how to run deterministic extractors (import analysis, Tarjan SCC, component lifting) and write reports.
+
 ## Installation
 
-Copy `SKILL.md` into your skills directory:
+Copy `SKILL.md` into your assistant's skills directory.
+
+### macOS / Linux
 
 ```bash
-# Claude Code
 mkdir -p ~/.claude/skills/architecture-guardian
 cp SKILL.md ~/.claude/skills/architecture-guardian/
 ```
 
-The skill is then invocable as `/architecture-guardian`.
+For Cursor, Windsurf, Zed, or other assistants, place `SKILL.md` in the project's skills or instructions folder (e.g. `.cursor/rules/`, `.windsurf/`, `.zed/`, or the repo root) and reference it in your assistant configuration.
+
+### Windows (PowerShell)
+
+```powershell
+mkdir -Force "$HOME\.claude\skills\architecture-guardian"
+Copy-Item SKILL.md "$HOME\.claude\skills\architecture-guardian\SKILL.md"
+```
+
+### Windows (Command Prompt)
+
+```cmd
+mkdir "%USERPROFILE%\.claude\skills\architecture-guardian"
+copy SKILL.md "%USERPROFILE%\.claude\skills\architecture-guardian\SKILL.md"
+```
 
 ## Usage
 
@@ -146,6 +177,15 @@ The skill ships with a 13-scenario validation suite:
 
 Static analysis cannot see dynamic imports, reflection, runtime DI wiring, or generated code. These are marked UNRESOLVABLE and never assumed safe or unsafe. Unresolved-edge percentage and confidence are reported. If more than 5% of edges touching changed files are unresolved, confidence is downgraded.
 
+**Mitigations for the limits above:**
+- Dynamic imports: require a statically-analyzable registry/manifest listing every lazy module. Bypassing the registry marks the edge UNVERIFIED and caps confidence at MEDIUM.
+- Reflection / runtime DI: require wiring in a parseable config (`applicationContext.xml`, NestJS modules, `containers.py`, `wire.go`). Undeclared wiring is UNVERIFIED; affected edges reported as "runtime-wired (unverified)".
+- Generated code: exclude `build/`, `dist/`, `out/`, `target/`, `*.generated.*`, `*.g.dart`, `vendor/`, `node_modules/`, and anything in `.gitignore`/`.dockerignore` from blame; include in graph only when importing first-party code, traced back to the generator.
+- Vendored dependencies: treated as external; never attributed to a component.
+- Polyglot repos: one extractor per detected language (JS/TS, Python, Go, Java, Rust, C#); edges unified at component level; extractors and versions recorded.
+- Path aliases: resolved via `tsconfig paths`/`baseUrl`, Python `src/` + `PYTHONPATH`, Go module path, Java package roots; unresolved aliases recorded explicitly.
+- Barrel re-exports: `index.*` re-exports flattened to true target before evaluation; laundering reported separately.
+
 ## FAQ
 
 **Q: What if there is no ARCHITECTURE.md?**
@@ -176,5 +216,3 @@ Issues and pull requests are welcome. When proposing changes to the skill logic,
 ## License
 
 MIT
-EOF
-echo written
