@@ -93,16 +93,41 @@ For Cursor, Windsurf, Zed, or other assistants, place `SKILL.md` in the project'
 
 ### Windows (PowerShell)
 
+Run in a **normal** PowerShell window (not elevated) from the folder containing `SKILL.md`:
+
 ```powershell
-mkdir -Force "$HOME\.claude\skills\architecture-guardian"
-Copy-Item SKILL.md "$HOME\.claude\skills\architecture-guardian\SKILL.md"
+New-Item -ItemType Directory -Force "$HOME\.claude\skills\architecture-guardian" | Out-Null
+Copy-Item .\SKILL.md "$HOME\.claude\skills\architecture-guardian\SKILL.md" -Force
+Test-Path "$HOME\.claude\skills\architecture-guardian\SKILL.md"
 ```
 
+The last command prints `True` on success.
+
 ### Windows (Command Prompt)
+
+The commands below are **cmd.exe syntax**. They will not work in PowerShell (`%USERPROFILE%` is not expanded there, and you will get "Access to the path is denied" when run from `C:\WINDOWS\system32`). Open **Command Prompt** — not PowerShell — and run from the folder containing `SKILL.md`:
 
 ```cmd
 mkdir "%USERPROFILE%\.claude\skills\architecture-guardian"
 copy SKILL.md "%USERPROFILE%\.claude\skills\architecture-guardian\SKILL.md"
+```
+
+### Download directly (no local copy)
+
+macOS / Linux:
+
+```bash
+mkdir -p ~/.claude/skills/architecture-guardian
+curl -fsSL https://raw.githubusercontent.com/mianfahad4884/architecture-guardian/main/SKILL.md \
+  -o ~/.claude/skills/architecture-guardian/SKILL.md
+```
+
+Windows (PowerShell):
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills\architecture-guardian" | Out-Null
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/mianfahad4884/architecture-guardian/main/SKILL.md" `
+  -OutFile "$HOME\.claude\skills\architecture-guardian\SKILL.md"
 ```
 
 ## Usage
