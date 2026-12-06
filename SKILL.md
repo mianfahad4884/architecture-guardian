@@ -409,3 +409,48 @@ Success criterion: all 13 scenarios match. Any mismatch → fix the skill logic 
 [ ] Delivered the 5-line chat summary with report paths
 
 Begin by announcing the mode and running Phase 0. Do not skip phases. Do not shorten phases. Do not deliver a verdict before Phase 9 passes.
+
+---
+
+## MITIGATIONS & HARDENING (addresses the stated limits)
+
+### Dynamic imports
+- Require a statically-analyzable registry/manifest (e.g. `plugins/registry.ts`) listing every lazy module.
+- Dynamic imports that bypass a registry are UNVERIFIED and cap confidence at MEDIUM.
+- Fix recommendation: add the registry; never guess the target.
+
+### Reflection / runtime DI
+- Require wiring to be declared in a parseable config (`applicationContext.xml`, NestJS module files, `containers.py`, `wire.go`).
+- Undeclared wiring is UNVERIFIED; affected edges reported as "runtime-wired (unverified)".
+
+### Generated code
+- Exclude `build/`, `dist/`, `out/`, `target/`, `*.generated.*`, `*.g.dart`, `vendor/`, `node_modules/`, and anything in `.gitignore`/`.dockerignore` from blame.
+- Include in the graph only when importing first-party code; trace those imports back to the generator and report the generator as owner.
+
+### Vendored dependencies
+- Treat as external. Never attribute their internals to a component.
+
+### Polyglot repos
+- Run one extractor per detected language (JS/TS, Python, Go, Java, Rust, C#); unify edges at the component level.
+- Record which extractors ran and their versions in the report.
+
+### Path aliases
+- Resolve via `tsconfig paths`/`baseUrl`, Python `src/` layout + `PYTHONPATH`, Go module path, Java package roots.
+- Record unresolved aliases explicitly; never silently drop them.
+
+### Barrel re-exports
+- Flatten `index.*` re-exports to the true target before evaluating rules.
+- Report laundering (a barrel re-exporting a forbidden module) as a separate finding.
+
+### Determinism
+- Every fact must trace to a command or file read. No claim may rest on "it looked fine."
+- Re-derive edge counts for 3 randomly chosen changed files by manual read; any mismatch rebuilds the extractor.
+
+### Confidence downgrade triggers
+- >5% unresolved edges touching changed files → MEDIUM or lower.
+- Any mandatory rule in the ledger marked UNVERIFIED → confidence cannot be HIGH.
+- PLAN or SNIPPET mode → confidence ceiling MEDIUM/LOW respectively; PASS forbidden in PLAN mode.
+
+### False-positive control
+- Every candidate must pass all five adversarial checks (resolve target, file in glob, edge type/test-only exemption, documented exception, mandatory+testable rule) before it becomes a finding.
+- One root cause = one finding; ten files importing the same forbidden module is one finding with ten locations.
